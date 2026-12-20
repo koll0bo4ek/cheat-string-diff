@@ -1,0 +1,11 @@
+[workspace]
+resolver = "2"
+members = ["engine", "app"]
+# `cargo build` / `cargo test` без -p собирают только движок:
+# ему не нужны WebView2 и прочее, что нужно окну.
+default-members = ["engine"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
