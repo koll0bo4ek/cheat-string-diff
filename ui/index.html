@@ -3,10 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta
-      http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'"
-    />
+    <!-- Политика CSP задаётся в app/tauri.conf.json: Tauri добавляет её к каждому
+         ответу и разрешает только свой канал связи с Rust (ipc:). -->
 
     <title>Cheat String Diff</title>
 
@@ -141,7 +139,7 @@
           <button id="runBtn" type="button" class="btn-run" disabled>Запустить анализ</button>
           <button id="cancelBtn" type="button" class="btn-run cancel" hidden>Отменить анализ</button>
 
-          <p class="py"><span id="pyStatus" data-state="wait">Python: проверка</span></p>
+          <p class="py"><span id="pyStatus" data-state="wait">Движок: проверка</span></p>
         </div>
       </aside>
 

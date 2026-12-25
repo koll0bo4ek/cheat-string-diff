@@ -1,0 +1,25 @@
+[package]
+name = "csd-engine"
+version = "1.0.0"
+edition = "2021"
+description = "Differential string analysis of memory dumps: packed strings present only in cheat dumps"
+license = "MIT"
+publish = false
+
+[lib]
+name = "csd_engine"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cheat_string_diff"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+memmap2 = "0.9"
+rayon = "1"
+rustc-hash = "2"
+serde_json = "1"
+
+[dev-dependencies]
+tempfile = "3"

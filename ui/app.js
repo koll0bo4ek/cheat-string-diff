@@ -9,9 +9,32 @@
  * Подсветка поиска тоже собирается из текстовых узлов и <mark>.
  */
 
-// Не называем константу api: contextBridge создаёт неизменяемое window.api,
-// и повторное объявление того же имени на верхнем уровне роняет весь скрипт.
-const bridge = window.api;
+/*
+ * Мост к Rust-стороне (Tauri). Страница может только вызывать эти команды
+ * и слушать события движка: доступа к файлам и процессам у неё нет.
+ * Ошибка вызова превращается в обычный ответ { ok: false, error }.
+ */
+const tauri = window.__TAURI__;
+
+async function call(command, args, fallback) {
+  try {
+    return await tauri.core.invoke(command, args);
+  } catch (error) {
+    return fallback !== undefined ? fallback : { ok: false, error: String(error) };
+  }
+}
+
+const bridge = {
+  engineInfo: () => call("engine_info"),
+  pickFiles: (group) => call("pick_files", { group }, []),
+  runEngine: (request) => call("run_engine", { request }),
+  cancelEngine: () => call("cancel_engine"),
+  exportItems: (payload) => call("export_save", { payload }),
+  onEngineEvent: (callback) => tauri.event.listen("engine:event", (event) => callback(event.payload)),
+  onFileDrop: (callback) =>
+    tauri.webview.getCurrentWebview().onDragDropEvent((event) => callback(event.payload)),
+};
+
 const $ = (id) => document.getElementById(id);
 
 const DEFAULTS = {
@@ -44,7 +67,7 @@ const SORTERS = {
 
 const state = {
   files: { clean: [], cheat: [] },
-  pythonOk: false,
+  engineOk: false,
   running: false,
   progress: newProgress(0),
   items: [],
@@ -166,8 +189,8 @@ function updateRunState() {
 
   let hint = "";
 
-  if (!state.pythonOk) {
-    hint = "Python 3.8+ не найден: установите его и перезапустите программу.";
+  if (!state.engineOk) {
+    hint = "Движок недоступен: перезапустите программу.";
   } else if (cleanMissing) {
     hint = `Добавьте ещё clean-дампов: ${cleanMissing}.`;
   } else if (cheatMissing) {
@@ -700,35 +723,39 @@ async function exportItems(kind) {
    ПОДКЛЮЧЕНИЕ СОБЫТИЙ
 ================================== */
 
+/*
+ * Перетаскивание файлов. Tauri перехватывает его сам и сообщает пути и
+ * позицию курсора (в физических пикселях); зону находим по позиции.
+ */
+function zoneAt(position) {
+  if (!position) return null;
+
+  const ratio = window.devicePixelRatio || 1;
+  const element = document.elementFromPoint(position.x / ratio, position.y / ratio);
+
+  return element ? element.closest(".dropzone") : null;
+}
+
 function setupDropzones() {
-  for (const zone of document.querySelectorAll(".dropzone")) {
-    zone.addEventListener("dragenter", (event) => {
-      event.preventDefault();
-      zone.classList.add("over");
-    });
+  const zones = [...document.querySelectorAll(".dropzone")];
+  const highlight = (target) => {
+    for (const zone of zones) zone.classList.toggle("over", zone === target && !state.running);
+  };
 
-    zone.addEventListener("dragover", (event) => {
-      event.preventDefault();
-      event.dataTransfer.dropEffect = "copy";
-      zone.classList.add("over");
-    });
+  bridge.onFileDrop((payload) => {
+    if (payload.type === "enter" || payload.type === "over") {
+      highlight(zoneAt(payload.position));
+    } else if (payload.type === "drop") {
+      const zone = zoneAt(payload.position);
+      highlight(null);
 
-    zone.addEventListener("dragleave", (event) => {
-      if (!zone.contains(event.relatedTarget)) zone.classList.remove("over");
-    });
-
-    zone.addEventListener("drop", (event) => {
-      event.preventDefault();
-      zone.classList.remove("over");
-
-      const paths = [...event.dataTransfer.files].map((file) => bridge.pathForFile(file));
-      addFiles(zone.dataset.group, paths);
-    });
-  }
-
-  // Чтобы файл, брошенный мимо зоны, не открывался как страница.
-  window.addEventListener("dragover", (event) => event.preventDefault());
-  window.addEventListener("drop", (event) => event.preventDefault());
+      if (zone && Array.isArray(payload.paths) && payload.paths.length) {
+        addFiles(zone.dataset.group, payload.paths);
+      }
+    } else {
+      highlight(null);
+    }
+  });
 }
 
 function setupEvents() {
@@ -793,14 +820,14 @@ function setupEvents() {
   bridge.onEngineEvent(handleEngineEvent);
 }
 
-async function checkPython() {
+async function checkEngine() {
   const label = $("pyStatus");
-  const result = await bridge.checkPython();
+  const result = await bridge.engineInfo();
 
-  state.pythonOk = Boolean(result.ok);
+  state.engineOk = Boolean(result.ok);
 
   label.dataset.state = result.ok ? "ok" : "error";
-  label.textContent = result.ok ? `Python ${result.version}` : "Python не найден";
+  label.textContent = result.ok ? `Движок Rust ${result.version}` : "Движок недоступен";
 
   updateRunState();
 }
@@ -812,5 +839,5 @@ document.addEventListener("DOMContentLoaded", () => {
   renderFiles("clean");
   renderFiles("cheat");
   showView("empty");
-  checkPython();
+  checkEngine();
 });

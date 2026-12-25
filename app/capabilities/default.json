@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "Главное окно: события движка и перетаскивание файлов. Файлы и диалоги открывает только Rust-сторона.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

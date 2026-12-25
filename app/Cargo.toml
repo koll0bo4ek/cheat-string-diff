@@ -1,0 +1,20 @@
+[package]
+name = "cheat-string-diff"
+version = "1.0.0"
+edition = "2021"
+description = "GUI for differential string analysis of Minecraft cheat memory dumps"
+license = "MIT"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+csd-engine = { path = "../engine" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+
+[dev-dependencies]
+tempfile = "3"
