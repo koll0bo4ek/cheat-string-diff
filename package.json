@@ -14,7 +14,7 @@
     "yara",
     "forensics"
   ],
-  "license": "UNLICENSED",
+  "license": "MIT",
   "type": "commonjs",
   "productName": "Cheat String Diff",
   "devDependencies": {
