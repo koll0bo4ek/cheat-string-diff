@@ -31,7 +31,7 @@ def make_string(rng, low=9, high=30):
 def run(script, clean, cheat, extra):
     result = subprocess.run(
         [sys.executable, script, "--clean", *clean, "--cheat", *cheat, *extra],
-        capture_output=True, text=True,
+        capture_output=True, text=True, encoding="utf-8", env={**os.environ, "PYTHONUTF8": "1"},
     )
     assert result.returncode == 0, result.stderr[-800:]
     return sorted(line for line in result.stdout.split("\n") if line)
